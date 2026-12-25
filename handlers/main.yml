@@ -9,3 +9,4 @@
     state: restarted
     daemon_reload: true
     enabled: true
+  when: docker_daemon_binary.stat.exists or not ansible_check_mode

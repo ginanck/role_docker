@@ -10,12 +10,14 @@
   ansible.builtin.command: dpkg --print-architecture
   register: arch_result
   changed_when: false
+  check_mode: false
 
 - name: Get Debian codename
   ansible.builtin.shell: |
     . /etc/os-release && echo "$VERSION_CODENAME"
   register: codename_result
   changed_when: false
+  check_mode: false
 
 - name: Add Docker repository to Apt sources
   ansible.builtin.apt_repository:
@@ -23,3 +25,4 @@
     filename: docker
     state: present
     update_cache: yes
+  register: docker_repo

@@ -165,7 +165,7 @@
       ansible.builtin.assert:
         that:
           - ac2_pid_before.stdout | trim != ac2_pid_after.stdout | trim
-          - ac2_journal.stdout_lines | select('equalto', 'Started Docker Application Container Engine') | list | length == 1
+          - ac2_journal.stdout_lines | select('match', 'Started (docker.service - )?Docker Application Container Engine') | list | length == 1
         fail_msg: "a configuration change must restart the daemon exactly once"
       when: ac2_docker_info.rc == 0
 
