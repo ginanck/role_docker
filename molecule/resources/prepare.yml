@@ -14,6 +14,18 @@
       when:
         - ansible_facts['os_family'] == 'RedHat'
         - epel_country | length > 0
+
+    # While EPEL is being updated, the mirrors do not match Fedora's checksum
+    # for a short time and dnf gives up.
+    - name: Download the EPEL metadata
+      ansible.builtin.command:
+        cmd: dnf -q makecache --repo epel
+      register: epel_metadata
+      changed_when: false
+      retries: 10
+      delay: 15
+      until: epel_metadata.rc == 0
+      when: ansible_facts['os_family'] == 'RedHat'
   roles:
     - role_base
   tasks:
