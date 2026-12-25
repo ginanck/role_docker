@@ -2,6 +2,18 @@
 - name: Prepare
   hosts: all
   become: true
+  pre_tasks:
+    # Set in molecule-base.yml of the control repository, not in the pipeline.
+    - name: Use EPEL mirrors of the wanted countries
+      ansible.builtin.replace:
+        path: /etc/yum.repos.d/epel.repo
+        regexp: '^(metalink=[^\s]+?)(&country=[^\s]*)?$'
+        replace: '\1&country={{ epel_country }}'
+      vars:
+        epel_country: "{{ lookup('ansible.builtin.env', 'EPEL_COUNTRY') }}"
+      when:
+        - ansible_facts['os_family'] == 'RedHat'
+        - epel_country | length > 0
   roles:
     - role_base
   tasks:
