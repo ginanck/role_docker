@@ -10,7 +10,10 @@
     groups: docker
     append: true
   loop: "{{ docker_users }}"
-  when: docker_users | length > 0
+  # A dry run on a new host does not create the docker group.
+  when:
+    - docker_users | length > 0
+    - not (ansible_check_mode and docker_repo is changed)
 
 # Fail before touching the daemon: TCP without TLS is an unauthenticated root
 # equivalent control socket.
@@ -20,5 +23,7 @@
 - name: Configure the Docker daemon
   ansible.builtin.include_tasks: configure.yml
 
+# A dry run writes nothing, so there is nothing to verify.
 - name: Verify Docker configuration and runtime
   ansible.builtin.include_tasks: verify.yml
+  when: not ansible_check_mode

@@ -2,6 +2,30 @@
 - name: Prepare
   hosts: all
   become: true
+  pre_tasks:
+    # Set in molecule-base.yml of the control repository, not in the pipeline.
+    - name: Use EPEL mirrors of the wanted countries
+      ansible.builtin.replace:
+        path: /etc/yum.repos.d/epel.repo
+        regexp: '^(metalink=[^\s]+?)(&country=[^\s]*)?$'
+        replace: '\1&country={{ epel_country }}'
+      vars:
+        epel_country: "{{ lookup('ansible.builtin.env', 'EPEL_COUNTRY') }}"
+      when:
+        - ansible_facts['os_family'] == 'RedHat'
+        - epel_country | length > 0
+
+    # While EPEL is being updated, the mirrors do not match Fedora's checksum
+    # for a short time and dnf gives up.
+    - name: Download the EPEL metadata
+      ansible.builtin.command:
+        cmd: dnf -q makecache --repo epel
+      register: epel_metadata
+      changed_when: false
+      retries: 10
+      delay: 15
+      until: epel_metadata.rc == 0
+      when: ansible_facts['os_family'] == 'RedHat'
   roles:
     - role_base
   tasks:

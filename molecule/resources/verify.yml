@@ -109,6 +109,17 @@
           - ac5_config_before.stat.checksum == ac5_config_after.stat.checksum
         fail_msg: "the preflight must fail before the daemon configuration is changed"
 
+    - name: test_read_the_iptables_variant
+      ansible.builtin.command:
+        cmd: iptables --version
+      register: iptables_version
+      changed_when: false
+
+    - name: test_docker_uses_the_iptables_that_every_kernel_supports
+      ansible.builtin.assert:
+        that: "'nf_tables' in iptables_version.stdout"
+        fail_msg: "{{ iptables_version.stdout }}"
+
     - name: test_ac2_check_the_daemon_runtime
       ansible.builtin.command:
         cmd: docker info
@@ -128,6 +139,13 @@
       ansible.builtin.command:
         cmd: date +%s
       register: ac2_change_marker
+      changed_when: false
+      when: ac2_docker_info.rc == 0
+
+    # systemd refuses more than three starts within a minute; the tests cause more.
+    - name: test_ac2_reset_the_start_counter
+      ansible.builtin.command:
+        cmd: systemctl reset-failed docker.service
       changed_when: false
       when: ac2_docker_info.rc == 0
 
@@ -165,7 +183,7 @@
       ansible.builtin.assert:
         that:
           - ac2_pid_before.stdout | trim != ac2_pid_after.stdout | trim
-          - ac2_journal.stdout_lines | select('equalto', 'Started Docker Application Container Engine') | list | length == 1
+          - ac2_journal.stdout_lines | select('match', 'Started (docker.service - )?Docker Application Container Engine') | list | length == 1
         fail_msg: "a configuration change must restart the daemon exactly once"
       when: ac2_docker_info.rc == 0
 
@@ -175,6 +193,12 @@
       register: ac6_docker_info
       changed_when: false
       failed_when: false
+
+    - name: test_ac6_reset_the_start_counter
+      ansible.builtin.command:
+        cmd: systemctl reset-failed docker.service
+      changed_when: false
+      when: ac6_docker_info.rc == 0
 
     - name: test_ac6_enable_the_tls_listener
       ansible.builtin.include_role:

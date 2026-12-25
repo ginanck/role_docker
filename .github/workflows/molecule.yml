@@ -19,6 +19,7 @@ on:
           - default
           - rockylinux-9
           - rockylinux-10
+          - ubuntu-2404
       debug_mode:
         description: 'Enable debug mode for verbose output'
         required: false

@@ -116,9 +116,16 @@
     mode: '0644'
   notify: reload and restart docker
 
+# A dry run on a new host does not install Docker, so there is no service yet.
+- name: Look for the Docker daemon
+  ansible.builtin.stat:
+    path: /usr/bin/dockerd
+  register: docker_daemon_binary
+
 - name: Ensure the Docker service is enabled and started
   ansible.builtin.systemd:
     name: docker
     enabled: true
     state: started
     daemon_reload: true
+  when: docker_daemon_binary.stat.exists or not ansible_check_mode
