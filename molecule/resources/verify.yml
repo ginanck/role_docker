@@ -131,6 +131,13 @@
       changed_when: false
       when: ac2_docker_info.rc == 0
 
+    # systemd refuses more than three starts within a minute; the tests cause more.
+    - name: test_ac2_reset_the_start_counter
+      ansible.builtin.command:
+        cmd: systemctl reset-failed docker.service
+      changed_when: false
+      when: ac2_docker_info.rc == 0
+
     - name: test_ac2_apply_one_configuration_change
       ansible.builtin.include_role:
         name: role_docker
@@ -175,6 +182,12 @@
       register: ac6_docker_info
       changed_when: false
       failed_when: false
+
+    - name: test_ac6_reset_the_start_counter
+      ansible.builtin.command:
+        cmd: systemctl reset-failed docker.service
+      changed_when: false
+      when: ac6_docker_info.rc == 0
 
     - name: test_ac6_enable_the_tls_listener
       ansible.builtin.include_role:

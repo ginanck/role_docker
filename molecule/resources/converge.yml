@@ -12,5 +12,21 @@
       - https://mirror.molecule.local
     docker_dns:
       - 1.1.1.1
-  roles:
-    - role_docker
+  tasks:
+    - name: Run the role
+      block:
+        - name: Install and configure Docker
+          ansible.builtin.include_role:
+            name: role_docker
+      rescue:
+        # Ansible only says that the service did not start, not why.
+        - name: Read the log of the daemons
+          ansible.builtin.command:
+            cmd: journalctl -u docker -u containerd --no-pager -o cat -n 60
+          register: converge_journal
+          changed_when: false
+          failed_when: false
+
+        - name: Fail with the log of the daemons
+          ansible.builtin.fail:
+            msg: "{{ converge_journal.stdout_lines | default([]) }}"
