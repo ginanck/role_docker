@@ -109,6 +109,17 @@
           - ac5_config_before.stat.checksum == ac5_config_after.stat.checksum
         fail_msg: "the preflight must fail before the daemon configuration is changed"
 
+    - name: test_read_the_iptables_variant
+      ansible.builtin.command:
+        cmd: iptables --version
+      register: iptables_version
+      changed_when: false
+
+    - name: test_docker_uses_the_iptables_that_every_kernel_supports
+      ansible.builtin.assert:
+        that: "'nf_tables' in iptables_version.stdout"
+        fail_msg: "{{ iptables_version.stdout }}"
+
     - name: test_ac2_check_the_daemon_runtime
       ansible.builtin.command:
         cmd: docker info

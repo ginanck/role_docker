@@ -8,14 +8,13 @@
 - name: Install Docker Repo
   ansible.builtin.include_tasks: repo/{{ ansible_os_family }}.yml
 
+# Docker accepts any iptables. With EPEL enabled, dnf chooses iptables-legacy
+# from there, which does not work on a kernel without the ip_tables module.
 - name: Install Docker packages
   ansible.builtin.dnf:
-    name:
-      - docker-ce
-      - docker-ce-cli
-      - containerd.io
-      - docker-buildx-plugin
-      - docker-compose-plugin
+    name: >-
+      {{ ['docker-ce', 'docker-ce-cli', 'containerd.io', 'docker-buildx-plugin', 'docker-compose-plugin']
+         + (['iptables-nft'] if ansible_facts['distribution_major_version'] is version('9', '>=') else []) }}
     state: present
   # A dry run does not add the repository, so a new host has no such packages.
   when: not (ansible_check_mode and docker_repo is changed)
